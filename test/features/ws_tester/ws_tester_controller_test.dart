@@ -27,11 +27,18 @@ class FakeSession implements WebSocketSession {
 }
 
 class FakeRepository implements WebSocketRepository {
-  final session = FakeSession();
+  final sessions = <FakeSession>[];
+  FakeSession get session => sessions.last;
+  int connectCalls = 0;
   Map<String, String>? headers;
   List<String>? protocols;
   Duration? ping;
-  bool fail = false;
+  bool? verifyCertificate;
+  Duration? handshakeTimeout;
+  int? maxMessageBytes;
+
+  /// Number of upcoming connect calls that should fail.
+  int failNext = 0;
 
   @override
   Future<WebSocketSession> connect(
@@ -39,14 +46,30 @@ class FakeRepository implements WebSocketRepository {
     Map<String, String> headers = const {},
     List<String> protocols = const [],
     Duration? pingInterval,
+    bool verifyCertificate = true,
+    Duration? handshakeTimeout,
+    int? maxMessageBytes,
   }) async {
-    if (fail) throw Exception('boom');
+    connectCalls++;
+    if (failNext > 0) {
+      failNext--;
+      throw Exception('boom');
+    }
     this.headers = headers;
     this.protocols = protocols;
     ping = pingInterval;
-    return session;
+    this.verifyCertificate = verifyCertificate;
+    this.handshakeTimeout = handshakeTimeout;
+    this.maxMessageBytes = maxMessageBytes;
+    return FakeSession()..let(sessions.add);
   }
 }
+
+extension<T> on T {
+  void let(void Function(T) f) => f(this);
+}
+
+const _fast = Duration(milliseconds: 10);
 
 void main() {
   late FakeRepository repo;
@@ -63,7 +86,7 @@ void main() {
     expect(controller.log.single.text, contains('Invalid URL'));
   });
 
-  test('connect, send, receive, server close', () async {
+  test('passes connection settings to the repository', () async {
     await controller.connect(
       const ConnectionConfig(
         url: 'wss://x.com',
@@ -73,21 +96,37 @@ void main() {
         ],
         protocols: [' chat ', ''],
         pingInterval: Duration.zero,
+        verifyCertificate: true,
+        handshakeTimeout: Duration(milliseconds: 1500),
+        maxMessageSizeMb: 2,
       ),
     );
-    expect(controller.status, ConnectionStatus.connected);
     expect(repo.headers, {'Auth': 't'});
     expect(repo.protocols, ['chat']);
     expect(repo.ping, isNull);
+    expect(repo.verifyCertificate, isTrue);
+    expect(repo.handshakeTimeout, const Duration(milliseconds: 1500));
+    expect(repo.maxMessageBytes, 2 * 1024 * 1024);
+  });
 
+  test('zero timeout and zero max size mean unlimited', () async {
+    await controller.connect(const ConnectionConfig(url: 'ws://x', maxMessageSizeMb: 0));
+    expect(repo.handshakeTimeout, isNull);
+    expect(repo.maxMessageBytes, isNull);
+    expect(repo.verifyCertificate, isFalse);
+  });
+
+  test('connect, send, receive, normal server close does not reconnect', () async {
+    await controller.connect(const ConnectionConfig(url: 'wss://x.com', reconnectAttempts: 3));
     controller.send('hi');
     expect(repo.session.sent, ['hi']);
 
     repo.session.events$.add(const MessageReceived('echo'));
-    repo.session.events$.add(const SocketClosed(code: 1001, reason: 'bye'));
-    await pumpEventQueue();
+    repo.session.events$.add(const SocketClosed(code: 1000, reason: 'bye'));
+    await Future<void>.delayed(_fast * 3);
 
     expect(controller.status, ConnectionStatus.disconnected);
+    expect(repo.connectCalls, 1);
     expect(controller.log.map((e) => e.direction), [
       LogDirection.system,
       LogDirection.system,
@@ -95,7 +134,51 @@ void main() {
       LogDirection.received,
       LogDirection.system,
     ]);
-    expect(controller.log.last.text, 'Disconnected (code: 1001, reason: bye)');
+  });
+
+  test('abrupt close reconnects and resets the attempt counter', () async {
+    await controller.connect(const ConnectionConfig(url: 'ws://x', reconnectAttempts: 2, reconnectInterval: _fast));
+    repo.session.events$.add(const SocketClosed(code: 1006));
+    await pumpEventQueue();
+    expect(controller.status, ConnectionStatus.connecting);
+
+    await Future<void>.delayed(_fast * 3);
+    expect(controller.status, ConnectionStatus.connected);
+    expect(repo.connectCalls, 2);
+    expect(controller.log.last.text, 'Reconnected');
+  });
+
+  test('gives up after the configured number of failed attempts', () async {
+    await controller.connect(const ConnectionConfig(url: 'ws://x', reconnectAttempts: 2, reconnectInterval: _fast));
+    repo.failNext = 5;
+    repo.session.events$.add(const SocketClosed());
+    await Future<void>.delayed(_fast * 8);
+
+    expect(controller.status, ConnectionStatus.disconnected);
+    expect(repo.connectCalls, 3); // initial + 2 retries
+    expect(controller.log.last.text, contains('Gave up after 2'));
+  });
+
+  test('no reconnection when attempts is 0', () async {
+    await controller.connect(const ConnectionConfig(url: 'ws://x', reconnectInterval: _fast));
+    repo.session.events$.add(const SocketClosed(code: 1006));
+    await Future<void>.delayed(_fast * 3);
+    expect(controller.status, ConnectionStatus.disconnected);
+    expect(repo.connectCalls, 1);
+  });
+
+  test('disconnect cancels a pending reconnect', () async {
+    await controller.connect(
+      const ConnectionConfig(url: 'ws://x', reconnectAttempts: 3, reconnectInterval: Duration(milliseconds: 50)),
+    );
+    repo.session.events$.add(const SocketClosed(code: 1006));
+    await pumpEventQueue();
+    await controller.disconnect();
+    await Future<void>.delayed(const Duration(milliseconds: 100));
+
+    expect(controller.status, ConnectionStatus.disconnected);
+    expect(repo.connectCalls, 1);
+    expect(controller.log.last.text, 'Connection cancelled');
   });
 
   test('client disconnect closes with 1000', () async {
@@ -106,8 +189,8 @@ void main() {
   });
 
   test('connection failure is logged', () async {
-    repo.fail = true;
-    await controller.connect(const ConnectionConfig(url: 'ws://x'));
+    repo.failNext = 1;
+    await controller.connect(const ConnectionConfig(url: 'ws://x', reconnectAttempts: 3));
     expect(controller.status, ConnectionStatus.disconnected);
     expect(controller.log.last.text, contains('Connection failed'));
   });

@@ -12,10 +12,16 @@ abstract interface class WebSocketSession {
 
 abstract interface class WebSocketRepository {
   /// Opens a connection and completes once the handshake succeeds.
+  ///
+  /// Incoming messages larger than [maxMessageBytes] emit a [SocketError] and
+  /// close the session from the client side.
   Future<WebSocketSession> connect(
     Uri uri, {
     Map<String, String> headers = const {},
     List<String> protocols = const [],
     Duration? pingInterval,
+    bool verifyCertificate = true,
+    Duration? handshakeTimeout,
+    int? maxMessageBytes,
   });
 }

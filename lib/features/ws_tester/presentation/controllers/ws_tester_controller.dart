@@ -26,6 +26,15 @@ class WsTesterController extends ChangeNotifier {
   ConnectionStatus _status = ConnectionStatus.disconnected;
   bool _disposed = false;
 
+  // Reconnection state.
+  Uri? _uri;
+  ConnectionConfig? _config;
+  int _reconnectAttempt = 0;
+  Timer? _reconnectTimer;
+
+  /// Bumped whenever the user cancels, so in-flight connects can tell they're stale.
+  int _generation = 0;
+
   ConnectionStatus get status => _status;
   List<LogEntry> get log => List.unmodifiable(_log);
   bool get isConnected => _status == ConnectionStatus.connected;
@@ -42,31 +51,27 @@ class WsTesterController extends ChangeNotifier {
       return;
     }
 
+    _uri = uri;
+    _config = config;
+    _reconnectAttempt = 0;
     _setStatus(ConnectionStatus.connecting);
     _addLog(LogDirection.system, 'Connecting to $uri ...');
-
-    try {
-      final session = await _connectToServer(uri, config);
-      if (_disposed) {
-        await session.close();
-        return;
-      }
-      _session = session;
-      _subscription = session.events.listen(_onEvent);
-      _setStatus(ConnectionStatus.connected);
-      _addLog(LogDirection.system, 'Connected');
-    } catch (e) {
-      _addLog(LogDirection.system, 'Connection failed: $e');
-      _setStatus(ConnectionStatus.disconnected);
-    }
+    await _open();
   }
 
+  /// Closes the connection, or cancels a pending connect / reconnect.
   Future<void> disconnect() async {
+    _generation++;
+    _reconnectTimer?.cancel();
+    _reconnectTimer = null;
+    _reconnectAttempt = 0;
+
+    final wasConnected = _session != null;
     await _subscription?.cancel();
     _subscription = null;
-    await _session?.close(1000, 'Client closed');
+    await _session?.close(SocketClosed.normalClosure, 'Client closed');
     _session = null;
-    _addLog(LogDirection.system, 'Disconnected (client closed)');
+    _addLog(LogDirection.system, wasConnected ? 'Disconnected (client closed)' : 'Connection cancelled');
     _setStatus(ConnectionStatus.disconnected);
   }
 
@@ -82,6 +87,30 @@ class WsTesterController extends ChangeNotifier {
     _notify();
   }
 
+  Future<void> _open() async {
+    final generation = _generation;
+    try {
+      final session = await _connectToServer(_uri!, _config!);
+      if (_disposed || generation != _generation) {
+        await session.close();
+        return;
+      }
+      _session = session;
+      _subscription = session.events.listen(_onEvent);
+      _addLog(LogDirection.system, _reconnectAttempt > 0 ? 'Reconnected' : 'Connected');
+      _reconnectAttempt = 0;
+      _setStatus(ConnectionStatus.connected);
+    } catch (e) {
+      if (_disposed || generation != _generation) return;
+      _addLog(LogDirection.system, 'Connection failed: $e');
+      if (_reconnectAttempt > 0) {
+        _scheduleReconnectOrStop();
+      } else {
+        _setStatus(ConnectionStatus.disconnected);
+      }
+    }
+  }
+
   void _onEvent(SocketEvent event) {
     switch (event) {
       case MessageReceived(:final data):
@@ -92,8 +121,35 @@ class WsTesterController extends ChangeNotifier {
         _addLog(LogDirection.system, 'Disconnected (code: $code, reason: ${reason ?? "-"})');
         _session = null;
         _subscription = null;
-        _setStatus(ConnectionStatus.disconnected);
+        if (event.isAbrupt) {
+          _scheduleReconnectOrStop();
+        } else {
+          _setStatus(ConnectionStatus.disconnected);
+        }
     }
+  }
+
+  void _scheduleReconnectOrStop() {
+    final config = _config;
+    if (config == null || _reconnectAttempt >= config.reconnectAttempts) {
+      if (config != null && config.reconnectAttempts > 0) {
+        _addLog(LogDirection.system, 'Gave up after ${config.reconnectAttempts} reconnection attempt(s)');
+      }
+      _reconnectAttempt = 0;
+      _setStatus(ConnectionStatus.disconnected);
+      return;
+    }
+    _reconnectAttempt++;
+    _setStatus(ConnectionStatus.connecting);
+    _addLog(
+      LogDirection.system,
+      'Reconnecting in ${config.reconnectInterval.inMilliseconds} ms '
+      '(attempt $_reconnectAttempt/${config.reconnectAttempts}) ...',
+    );
+    _reconnectTimer = Timer(config.reconnectInterval, () {
+      _reconnectTimer = null;
+      _open();
+    });
   }
 
   void _addLog(LogDirection direction, String text) {
@@ -113,6 +169,7 @@ class WsTesterController extends ChangeNotifier {
   @override
   void dispose() {
     _disposed = true;
+    _reconnectTimer?.cancel();
     _subscription?.cancel();
     _session?.close();
     super.dispose();

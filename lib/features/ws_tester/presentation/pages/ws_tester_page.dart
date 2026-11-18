@@ -5,6 +5,7 @@ import '../../../theme/presentation/widgets/theme_mode_button.dart';
 import '../../domain/entities/connection_config.dart';
 import '../../domain/entities/connection_status.dart';
 import '../controllers/ws_tester_controller.dart';
+import '../models/connection_settings_form.dart';
 import '../models/key_value_row.dart';
 import '../widgets/key_value_editor.dart';
 import '../widgets/log_panel.dart';
@@ -27,8 +28,7 @@ class _WsTesterPageState extends State<WsTesterPage> {
 
   final _url = TextEditingController(text: 'wss://echo.websocket.org');
   final _message = TextEditingController();
-  final _protocols = TextEditingController();
-  final _pingSeconds = TextEditingController(text: '0');
+  final _settings = ConnectionSettingsForm();
   final List<KeyValueRow> _params = [KeyValueRow()];
   final List<KeyValueRow> _headers = [KeyValueRow()];
   final _scroll = ScrollController();
@@ -52,13 +52,17 @@ class _WsTesterPageState extends State<WsTesterPage> {
   }
 
   ConnectionConfig _config() {
-    final ping = int.tryParse(_pingSeconds.text) ?? 0;
     return ConnectionConfig(
       url: _url.text,
       params: _params.map((r) => r.toEntity()).toList(),
       headers: _headers.map((r) => r.toEntity()).toList(),
-      protocols: _protocols.text.split(','),
-      pingInterval: Duration(seconds: ping),
+      protocols: _settings.protocolList,
+      pingInterval: _settings.pingInterval,
+      verifyCertificate: _settings.verifyCertificate,
+      handshakeTimeout: _settings.handshakeTimeout,
+      reconnectAttempts: _settings.reconnectAttemptCount,
+      reconnectInterval: _settings.reconnectInterval,
+      maxMessageSizeMb: _settings.maxMessageSize,
     );
   }
 
@@ -67,12 +71,13 @@ class _WsTesterPageState extends State<WsTesterPage> {
     _controller
       ..removeListener(_scrollToBottomOnNewLog)
       ..dispose();
-    for (final c in [_url, _message, _protocols, _pingSeconds]) {
+    for (final c in [_url, _message]) {
       c.dispose();
     }
     for (final r in [..._params, ..._headers]) {
       r.dispose();
     }
+    _settings.dispose();
     _scroll.dispose();
     super.dispose();
   }
@@ -118,7 +123,7 @@ class _WsTesterPageState extends State<WsTesterPage> {
                           controller: _message,
                           onSend: connected ? () => _controller.send(_message.text) : null,
                         ),
-                        SettingsTab(protocols: _protocols, pingSeconds: _pingSeconds),
+                        SettingsTab(form: _settings, onChanged: () => setState(() {})),
                       ],
                     ),
                   ),
@@ -156,11 +161,11 @@ class _WsTesterPageState extends State<WsTesterPage> {
         ),
         const SizedBox(width: 8),
         FilledButton(
-          onPressed: connecting ? null : (connected ? _controller.disconnect : () => _controller.connect(_config())),
-          style: connected
+          onPressed: connected || connecting ? _controller.disconnect : () => _controller.connect(_config()),
+          style: connected || connecting
               ? FilledButton.styleFrom(backgroundColor: scheme.error, foregroundColor: scheme.onError)
               : null,
-          child: Text(connected ? 'Disconnect' : (connecting ? '...' : 'Connect')),
+          child: Text(connected ? 'Disconnect' : (connecting ? 'Cancel' : 'Connect')),
         ),
       ],
     );

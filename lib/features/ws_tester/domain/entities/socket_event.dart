@@ -14,7 +14,16 @@ class SocketError extends SocketEvent {
 }
 
 class SocketClosed extends SocketEvent {
-  const SocketClosed({this.code, this.reason});
+  const SocketClosed({this.code, this.reason, this.closedByClient = false});
+
+  static const normalClosure = 1000;
+
   final int? code;
   final String? reason;
+
+  /// True when this client initiated the close (user action or a local limit).
+  final bool closedByClient;
+
+  /// The server dropped the connection without a normal (1000) close.
+  bool get isAbrupt => !closedByClient && code != normalClosure;
 }
