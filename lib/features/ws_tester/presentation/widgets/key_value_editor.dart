@@ -26,13 +26,27 @@ class KeyValueEditor extends StatelessWidget {
               Expanded(
                 child: TextField(
                   controller: item.key,
-                  decoration: const InputDecoration(hintText: 'Key', isDense: true, border: InputBorder.none),
+                  decoration: const InputDecoration(
+                    hintText: 'Key',
+                    isDense: true,
+                    filled: false,
+                    border: InputBorder.none,
+                    enabledBorder: InputBorder.none,
+                    focusedBorder: UnderlineInputBorder(),
+                  ),
                 ),
               ),
               Expanded(
                 child: TextField(
                   controller: item.value,
-                  decoration: const InputDecoration(hintText: 'Value', isDense: true, border: InputBorder.none),
+                  decoration: const InputDecoration(
+                    hintText: 'Value',
+                    isDense: true,
+                    filled: false,
+                    border: InputBorder.none,
+                    enabledBorder: InputBorder.none,
+                    focusedBorder: UnderlineInputBorder(),
+                  ),
                 ),
               ),
               IconButton(

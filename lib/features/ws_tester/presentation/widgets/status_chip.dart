@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../../core/theme/app_theme.dart';
 import '../../domain/entities/connection_status.dart';
 
 class StatusChip extends StatelessWidget {
@@ -9,10 +10,11 @@ class StatusChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = StatusColors.of(context);
     final (label, color) = switch (status) {
-      ConnectionStatus.connected => ('Connected', Colors.green),
-      ConnectionStatus.connecting => ('Connecting', Colors.orange),
-      ConnectionStatus.disconnected => ('Disconnected', Theme.of(context).colorScheme.outline),
+      ConnectionStatus.connected => ('Connected', colors.connected),
+      ConnectionStatus.connecting => ('Connecting', colors.connecting),
+      ConnectionStatus.disconnected => ('Disconnected', colors.disconnected),
     };
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 8),

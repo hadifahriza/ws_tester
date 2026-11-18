@@ -33,7 +33,7 @@ class LogPanel extends StatelessWidget {
           child: Container(
             decoration: BoxDecoration(
               border: Border.all(color: theme.dividerColor),
-              borderRadius: BorderRadius.circular(8),
+              borderRadius: BorderRadius.circular(12),
             ),
             child: ListView.separated(
               controller: scrollController,

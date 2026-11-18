@@ -47,7 +47,7 @@ class _NameDialogState extends State<_NameDialog> {
       content: TextField(
         controller: _name,
         autofocus: true,
-        decoration: const InputDecoration(labelText: 'Request name', border: OutlineInputBorder()),
+        decoration: const InputDecoration(labelText: 'Request name'),
         onChanged: (_) => setState(() {}),
         onSubmitted: (_) => _submit(),
       ),

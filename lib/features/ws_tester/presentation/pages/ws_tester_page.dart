@@ -297,7 +297,6 @@ class _WsTesterPageState extends State<WsTesterPage> {
                 enabled: editable,
                 decoration: InputDecoration(
                   hintText: 'Enter URL, e.g. wss://echo.websocket.org',
-                  border: const OutlineInputBorder(),
                   isDense: true,
                   suffixIcon: editable && value.text.isNotEmpty
                       ? IconButton(

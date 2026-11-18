@@ -9,11 +9,11 @@ class LogTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final dark = Theme.of(context).brightness == Brightness.dark;
+    final scheme = Theme.of(context).colorScheme;
     final (icon, color) = switch (entry.direction) {
-      LogDirection.sent => (Icons.arrow_upward, dark ? Colors.greenAccent : Colors.green),
-      LogDirection.received => (Icons.arrow_downward, dark ? Colors.lightBlueAccent : Colors.blue),
-      LogDirection.system => (Icons.info_outline, Theme.of(context).colorScheme.outline),
+      LogDirection.sent => (Icons.arrow_upward, scheme.secondary),
+      LogDirection.received => (Icons.arrow_downward, scheme.primary),
+      LogDirection.system => (Icons.info_outline, scheme.onSurfaceVariant),
     };
     final t = entry.time;
     String two(int n) => n.toString().padLeft(2, '0');

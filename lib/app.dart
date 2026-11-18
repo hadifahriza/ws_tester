@@ -17,8 +17,8 @@ class WsTesterApp extends StatelessWidget {
       builder: (context, _) => MaterialApp(
         title: 'WebSocket Tester',
         debugShowCheckedModeBanner: false,
-        theme: AppTheme.light,
-        darkTheme: AppTheme.dark,
+        theme: AppTheme.light(),
+        darkTheme: AppTheme.dark(),
         themeMode: themeController.themeMode,
         home: WsTesterPage(
           createController: dependencies.createWsTesterController,

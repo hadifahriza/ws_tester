@@ -20,10 +20,7 @@ class MessageTab extends StatelessWidget {
               maxLines: null,
               expands: true,
               textAlignVertical: TextAlignVertical.top,
-              decoration: const InputDecoration(
-                hintText: 'Type a message (text or JSON)',
-                border: OutlineInputBorder(),
-              ),
+              decoration: const InputDecoration(hintText: 'Type a message (text or JSON)'),
             ),
           ),
           const SizedBox(height: 8),

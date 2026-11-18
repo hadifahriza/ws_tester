@@ -16,6 +16,7 @@ dependencies:
 dev_dependencies:
   flutter_launcher_icons: ^0.14.4
   flutter_lints: ^6.0.0
+  flutter_native_splash: ^2.4.7
   flutter_test:
     sdk: flutter
 
@@ -38,3 +39,17 @@ flutter_launcher_icons:
   # iOS: App Store rejects icons with an alpha channel
   ios: true
   remove_alpha_ios: true
+
+# Native splash shown before Flutter draws its first frame.
+# Colors mirror AppTheme scaffoldBackgroundColor (seed 0xFFFF6C37); update both if the theme changes.
+# The native splash can only follow the system light/dark setting, not the in-app theme choice.
+# Regenerate with: dart run flutter_native_splash:create
+flutter_native_splash:
+  color: "#FFF8F6"
+  color_dark: "#1A110F"
+  android_12:
+    color: "#FFF8F6"
+    color_dark: "#1A110F"
+  android: true
+  ios: true
+  web: false

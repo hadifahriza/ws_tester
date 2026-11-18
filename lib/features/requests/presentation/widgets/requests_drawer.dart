@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../../core/theme/app_theme.dart';
 import '../../domain/entities/saved_request.dart';
 import '../controllers/requests_controller.dart';
 
@@ -127,7 +128,7 @@ class _LiveIcon extends StatelessWidget {
   Widget build(BuildContext context) {
     return Icon(
       live ? Icons.link : Icons.cable,
-      color: live ? Colors.green : null,
+      color: live ? StatusColors.of(context).connected : null,
       semanticLabel: live ? 'Connected' : null,
     );
   }

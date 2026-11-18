@@ -57,7 +57,7 @@ class SettingsTab extends StatelessWidget {
           description: 'Comma-separated list sent in the Sec-WebSocket-Protocol header.',
           control: TextField(
             controller: form.protocols,
-            decoration: const InputDecoration(hintText: 'e.g. chat', border: OutlineInputBorder(), isDense: true),
+            decoration: const InputDecoration(hintText: 'e.g. chat', isDense: true),
           ),
         ),
       ],
@@ -112,7 +112,7 @@ class _NumberField extends StatelessWidget {
       controller: controller,
       keyboardType: TextInputType.number,
       inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-      decoration: const InputDecoration(border: OutlineInputBorder(), isDense: true),
+      decoration: const InputDecoration(isDense: true),
     );
   }
 }
