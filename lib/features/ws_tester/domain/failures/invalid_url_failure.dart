@@ -1,7 +1,11 @@
-class InvalidUrlFailure implements Exception {
-  const InvalidUrlFailure([this.message = 'Invalid URL. It must start with ws:// or wss://']);
-  final String message;
+import '../../../../core/domain/failure.dart';
+
+class InvalidUrlFailure extends Failure {
+  const InvalidUrlFailure();
 
   @override
-  String toString() => message;
+  String get message => 'Invalid URL. It must start with ws:// or wss://';
+
+  @override
+  List<Object?> get props => [];
 }

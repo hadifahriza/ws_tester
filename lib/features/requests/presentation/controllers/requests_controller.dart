@@ -2,7 +2,14 @@ import 'package:flutter/foundation.dart';
 
 import '../../../ws_tester/domain/entities/connection_config.dart';
 import '../../domain/entities/saved_request.dart';
-import '../../domain/usecases/request_usecases.dart';
+import '../../domain/usecases/create_request.dart';
+import '../../domain/usecases/delete_request.dart';
+import '../../domain/usecases/duplicate_request.dart';
+import '../../domain/usecases/get_active_request_id.dart';
+import '../../domain/usecases/get_saved_requests.dart';
+import '../../domain/usecases/rename_request.dart';
+import '../../domain/usecases/set_active_request_id.dart';
+import '../../domain/usecases/update_request.dart';
 
 /// Saved requests list and which one is currently open in the editor.
 class RequestsController extends ChangeNotifier {

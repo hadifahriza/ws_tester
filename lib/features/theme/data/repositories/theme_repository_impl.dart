@@ -9,7 +9,7 @@ class ThemeRepositoryImpl implements ThemeRepository {
 
   @override
   Future<AppThemeMode> getThemeMode() async {
-    final stored = _local.readThemeMode();
+    final stored = await _local.readThemeMode();
     return AppThemeMode.values.firstWhere((m) => m.name == stored, orElse: () => AppThemeMode.system);
   }
 

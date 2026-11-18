@@ -1,8 +1,18 @@
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../domain/clock.dart';
+import '../domain/id_generator.dart';
+
 import '../../features/requests/data/datasources/request_local_data_source.dart';
 import '../../features/requests/data/repositories/request_repository_impl.dart';
-import '../../features/requests/domain/usecases/request_usecases.dart';
+import '../../features/requests/domain/usecases/create_request.dart';
+import '../../features/requests/domain/usecases/delete_request.dart';
+import '../../features/requests/domain/usecases/duplicate_request.dart';
+import '../../features/requests/domain/usecases/get_active_request_id.dart';
+import '../../features/requests/domain/usecases/get_saved_requests.dart';
+import '../../features/requests/domain/usecases/rename_request.dart';
+import '../../features/requests/domain/usecases/set_active_request_id.dart';
+import '../../features/requests/domain/usecases/update_request.dart';
 import '../../features/requests/presentation/controllers/requests_controller.dart';
 import '../../features/theme/data/datasources/theme_local_data_source.dart';
 import '../../features/theme/data/repositories/theme_repository_impl.dart';
@@ -31,13 +41,15 @@ class AppDependencies {
       saveThemeMode: SaveThemeMode(themeRepository),
     );
 
+    const clock = SystemClock();
+    const ids = TimestampIdGenerator();
     final requestRepository = RequestRepositoryImpl(SharedPrefsRequestDataSource(prefs));
     final requestsController = RequestsController(
       getSavedRequests: GetSavedRequests(requestRepository),
-      createRequest: CreateRequest(requestRepository),
-      updateRequest: UpdateRequest(requestRepository),
-      renameRequest: RenameRequest(requestRepository),
-      duplicateRequest: DuplicateRequest(requestRepository),
+      createRequest: CreateRequest(requestRepository, ids, clock),
+      updateRequest: UpdateRequest(requestRepository, clock),
+      renameRequest: RenameRequest(requestRepository, clock),
+      duplicateRequest: DuplicateRequest(requestRepository, ids, clock),
       deleteRequest: DeleteRequest(requestRepository),
       getActiveId: GetActiveRequestId(requestRepository),
       setActiveId: SetActiveRequestId(requestRepository),

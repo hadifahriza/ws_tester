@@ -5,7 +5,7 @@ A Postman-style WebSocket tester built with Flutter.
 ## Architecture
 
 Feature-first clean architecture. Dependencies point inward: `presentation → domain ← data`.
-The domain layer is plain Dart (no Flutter or package imports).
+The domain layer is plain Dart: no Flutter imports, and only `equatable` as a package.
 
 ```
 lib/
@@ -13,6 +13,7 @@ lib/
 ├── app.dart                  # MaterialApp, light/dark themes
 ├── core/
 │   ├── di/injection.dart     # composition root (wires data → domain → presentation)
+│   ├── domain/               # Failure base class, Clock, IdGenerator
 │   └── theme/app_theme.dart  # light & dark ThemeData
 └── features/
     ├── ws_tester/
@@ -28,6 +29,18 @@ lib/
         ├── data/             # shared_preferences data source + repository impl
         └── presentation/     # ThemeController, ThemeModeSelector (System / Light / Dark)
 ```
+
+### Conventions
+
+- **Entities** extend `Equatable`; collections inside them are compared by value.
+- **Use cases**: one class per file, a `call` method, `const` constructor taking dependencies
+  positionally (repository first, then `IdGenerator` / `Clock` when needed).
+- **Presentation talks only to use cases**, never to repositories, even when a use case just
+  forwards the call.
+- **Errors**: expected failures extend `core/domain/failure.dart` and are thrown; controllers
+  catch them and show `failure.message`.
+- **Data sources** expose an `async` API even when the backing store is synchronous.
+- **Wiring** happens only in `core/di/injection.dart`.
 
 ## Theme
 

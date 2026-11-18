@@ -1,7 +1,9 @@
+import 'package:equatable/equatable.dart';
+
 import '../../../ws_tester/domain/entities/connection_config.dart';
 
 /// A named WebSocket request stored locally so it can be reopened later.
-class SavedRequest {
+class SavedRequest extends Equatable {
   const SavedRequest({
     required this.id,
     required this.name,
@@ -27,4 +29,7 @@ class SavedRequest {
       updatedAt: updatedAt ?? this.updatedAt,
     );
   }
+
+  @override
+  List<Object?> get props => [id, name, config, message, updatedAt];
 }

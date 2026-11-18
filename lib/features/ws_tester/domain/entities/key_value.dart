@@ -1,5 +1,7 @@
+import 'package:equatable/equatable.dart';
+
 /// A single key/value pair (query param or header) entered by the user.
-class KeyValue {
+class KeyValue extends Equatable {
   const KeyValue({required this.key, required this.value, this.enabled = true});
 
   final String key;
@@ -10,9 +12,5 @@ class KeyValue {
   bool get isActive => enabled && key.isNotEmpty;
 
   @override
-  bool operator ==(Object other) =>
-      other is KeyValue && other.key == key && other.value == value && other.enabled == enabled;
-
-  @override
-  int get hashCode => Object.hash(key, value, enabled);
+  List<Object?> get props => [key, value, enabled];
 }

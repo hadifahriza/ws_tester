@@ -8,13 +8,13 @@ import '../datasources/request_local_data_source.dart';
 import '../models/saved_request_model.dart';
 
 class RequestRepositoryImpl implements RequestRepository {
-  RequestRepositoryImpl(this._local);
+  const RequestRepositoryImpl(this._local);
 
   final RequestLocalDataSource _local;
 
   @override
   Future<List<SavedRequest>> getAll() async {
-    final raw = _local.readRequests();
+    final raw = await _local.readRequests();
     if (raw == null || raw.isEmpty) return [];
     final List<dynamic> list;
     try {
@@ -52,11 +52,11 @@ class RequestRepositoryImpl implements RequestRepository {
     final all = await getAll()
       ..removeWhere((r) => r.id == id);
     await _write(all);
-    if (_local.readActiveId() == id) await _local.writeActiveId(null);
+    if (await _local.readActiveId() == id) await _local.writeActiveId(null);
   }
 
   @override
-  Future<String?> getActiveId() async => _local.readActiveId();
+  Future<String?> getActiveId() => _local.readActiveId();
 
   @override
   Future<void> setActiveId(String? id) => _local.writeActiveId(id);

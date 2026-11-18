@@ -1,7 +1,7 @@
 import 'package:shared_preferences/shared_preferences.dart';
 
 abstract interface class ThemeLocalDataSource {
-  String? readThemeMode();
+  Future<String?> readThemeMode();
   Future<void> writeThemeMode(String value);
 }
 
@@ -12,7 +12,7 @@ class SharedPrefsThemeDataSource implements ThemeLocalDataSource {
   final SharedPreferences _prefs;
 
   @override
-  String? readThemeMode() => _prefs.getString(_key);
+  Future<String?> readThemeMode() async => _prefs.getString(_key);
 
   @override
   Future<void> writeThemeMode(String value) => _prefs.setString(_key, value);

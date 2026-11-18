@@ -2,8 +2,14 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:ws_tester/features/requests/data/datasources/request_local_data_source.dart';
 import 'package:ws_tester/features/requests/data/repositories/request_repository_impl.dart';
-import 'package:ws_tester/features/requests/domain/failures/request_failures.dart';
-import 'package:ws_tester/features/requests/domain/usecases/request_usecases.dart';
+import 'package:ws_tester/core/domain/clock.dart';
+import 'package:ws_tester/core/domain/id_generator.dart';
+import 'package:ws_tester/features/requests/domain/failures/invalid_request_name_failure.dart';
+import 'package:ws_tester/features/requests/domain/usecases/create_request.dart';
+import 'package:ws_tester/features/requests/domain/usecases/delete_request.dart';
+import 'package:ws_tester/features/requests/domain/usecases/duplicate_request.dart';
+import 'package:ws_tester/features/requests/domain/usecases/rename_request.dart';
+import 'package:ws_tester/features/requests/domain/usecases/update_request.dart';
 import 'package:ws_tester/features/ws_tester/domain/entities/connection_config.dart';
 import 'package:ws_tester/features/ws_tester/domain/entities/key_value.dart';
 
@@ -25,15 +31,16 @@ const _fullConfig = ConnectionConfig(
 
 void main() {
   late RequestRepositoryImpl repo;
-  var ids = 0;
+  late _SeqIds ids;
+  const clock = _FixedClock();
 
   setUp(() async {
     SharedPreferences.setMockInitialValues({});
     repo = RequestRepositoryImpl(SharedPrefsRequestDataSource(await SharedPreferences.getInstance()));
-    ids = 0;
+    ids = _SeqIds();
   });
 
-  CreateRequest create() => CreateRequest(repo, newId: () => 'id${ids++}');
+  CreateRequest create() => CreateRequest(repo, ids, clock);
 
   test('create persists the full config and message', () async {
     final created = await create()(name: '  My API  ', config: _fullConfig, message: '{"hi":1}');
@@ -50,18 +57,18 @@ void main() {
   test('empty names are rejected on create and rename', () async {
     expect(() => create()(name: '   ', config: _fullConfig), throwsA(isA<InvalidRequestNameFailure>()));
     final r = await create()(name: 'x', config: _fullConfig);
-    expect(() => RenameRequest(repo)(r, ''), throwsA(isA<InvalidRequestNameFailure>()));
+    expect(() => RenameRequest(repo, clock)(r, ''), throwsA(isA<InvalidRequestNameFailure>()));
   });
 
   test('update and rename replace in place', () async {
     final a = await create()(name: 'A', config: _fullConfig);
     await create()(name: 'B', config: _fullConfig);
-    await UpdateRequest(repo)(
+    await UpdateRequest(repo, clock)(
       a,
       config: const ConnectionConfig(url: 'ws://new'),
       message: 'm',
     );
-    final renamed = await RenameRequest(repo)((await repo.getAll()).first, 'A2');
+    final renamed = await RenameRequest(repo, clock)((await repo.getAll()).first, 'A2');
     final all = await repo.getAll();
     expect(all.map((r) => r.name), ['A2', 'B']);
     expect(all.first.config.url, 'ws://new');
@@ -72,7 +79,7 @@ void main() {
   test('duplicate inserts after source with unique copy names', () async {
     final a = await create()(name: 'A', config: _fullConfig);
     await create()(name: 'B', config: _fullConfig);
-    final dup = DuplicateRequest(repo, newId: () => 'dup${ids++}');
+    final dup = DuplicateRequest(repo, ids, clock);
     final c1 = await dup(a);
     final c2 = await dup(a);
     expect((await repo.getAll()).map((r) => r.name), ['A', 'A (copy 2)', 'A (copy)', 'B']);
@@ -88,9 +95,29 @@ void main() {
     expect(await repo.getActiveId(), isNull);
   });
 
+  test('uses injected clock and ids', () async {
+    final r = await create()(name: 'A', config: _fullConfig);
+    expect(r.id, 'id0');
+    expect(r.updatedAt, DateTime.utc(2026, 1, 1));
+  });
+
   test('corrupted storage is ignored instead of crashing', () async {
     SharedPreferences.setMockInitialValues({'saved_requests': 'not json'});
     final broken = RequestRepositoryImpl(SharedPrefsRequestDataSource(await SharedPreferences.getInstance()));
     expect(await broken.getAll(), isEmpty);
   });
+}
+
+class _SeqIds implements IdGenerator {
+  var _n = 0;
+
+  @override
+  String next() => 'id${_n++}';
+}
+
+class _FixedClock implements Clock {
+  const _FixedClock();
+
+  @override
+  DateTime now() => DateTime.utc(2026, 1, 1);
 }
