@@ -8,4 +8,11 @@ class KeyValue {
 
   /// True when the pair should be applied to the request.
   bool get isActive => enabled && key.isNotEmpty;
+
+  @override
+  bool operator ==(Object other) =>
+      other is KeyValue && other.key == key && other.value == value && other.enabled == enabled;
+
+  @override
+  int get hashCode => Object.hash(key, value, enabled);
 }

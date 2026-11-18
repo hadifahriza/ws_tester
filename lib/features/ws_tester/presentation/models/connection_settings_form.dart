@@ -1,5 +1,7 @@
 import 'package:flutter/widgets.dart';
 
+import '../../domain/entities/connection_config.dart';
+
 /// Editable state behind the Settings tab.
 class ConnectionSettingsForm {
   bool verifyCertificate = false;
@@ -18,6 +20,17 @@ class ConnectionSettingsForm {
   int get reconnectAttemptCount => _int(reconnectAttempts);
   Duration get reconnectInterval => Duration(milliseconds: _int(reconnectIntervalMs, 5000));
   int get maxMessageSize => _int(maxMessageSizeMb, 10);
+
+  /// Fills the fields from a saved [config].
+  void load(ConnectionConfig config) {
+    verifyCertificate = config.verifyCertificate;
+    protocols.text = config.protocols.join(',');
+    pingSeconds.text = '${config.pingInterval?.inSeconds ?? 0}';
+    handshakeTimeoutMs.text = '${config.handshakeTimeout.inMilliseconds}';
+    reconnectAttempts.text = '${config.reconnectAttempts}';
+    reconnectIntervalMs.text = '${config.reconnectInterval.inMilliseconds}';
+    maxMessageSizeMb.text = '${config.maxMessageSizeMb}';
+  }
 
   void dispose() {
     for (final c in [

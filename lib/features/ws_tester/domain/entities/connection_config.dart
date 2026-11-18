@@ -37,4 +37,40 @@ class ConnectionConfig {
   final int maxMessageSizeMb;
 
   int? get maxMessageBytes => maxMessageSizeMb > 0 ? maxMessageSizeMb * 1024 * 1024 : null;
+
+  @override
+  bool operator ==(Object other) =>
+      other is ConnectionConfig &&
+      other.url == url &&
+      _listEquals(other.params, params) &&
+      _listEquals(other.headers, headers) &&
+      _listEquals(other.protocols, protocols) &&
+      other.pingInterval == pingInterval &&
+      other.verifyCertificate == verifyCertificate &&
+      other.handshakeTimeout == handshakeTimeout &&
+      other.reconnectAttempts == reconnectAttempts &&
+      other.reconnectInterval == reconnectInterval &&
+      other.maxMessageSizeMb == maxMessageSizeMb;
+
+  @override
+  int get hashCode => Object.hash(
+    url,
+    Object.hashAll(params),
+    Object.hashAll(headers),
+    Object.hashAll(protocols),
+    pingInterval,
+    verifyCertificate,
+    handshakeTimeout,
+    reconnectAttempts,
+    reconnectInterval,
+    maxMessageSizeMb,
+  );
+}
+
+bool _listEquals<T>(List<T> a, List<T> b) {
+  if (a.length != b.length) return false;
+  for (var i = 0; i < a.length; i++) {
+    if (a[i] != b[i]) return false;
+  }
+  return true;
 }

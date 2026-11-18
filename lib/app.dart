@@ -20,7 +20,11 @@ class WsTesterApp extends StatelessWidget {
         theme: AppTheme.light,
         darkTheme: AppTheme.dark,
         themeMode: themeController.themeMode,
-        home: WsTesterPage(createController: dependencies.createWsTesterController, themeController: themeController),
+        home: WsTesterPage(
+          createController: dependencies.createWsTesterController,
+          themeController: themeController,
+          requestsController: dependencies.requestsController,
+        ),
       ),
     );
   }
