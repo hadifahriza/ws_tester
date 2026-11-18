@@ -14,6 +14,7 @@ class RequestsDrawer extends StatelessWidget {
     required this.onSelect,
     required this.onNew,
     required this.onAction,
+    this.footer,
   });
 
   final RequestsController controller;
@@ -23,6 +24,9 @@ class RequestsDrawer extends StatelessWidget {
   final ValueChanged<SavedRequest> onSelect;
   final VoidCallback onNew;
   final void Function(SavedRequest request, RequestAction action) onAction;
+
+  /// Pinned to the bottom of the drawer (e.g. app preferences).
+  final Widget? footer;
 
   @override
   Widget build(BuildContext context) {
@@ -102,6 +106,10 @@ class RequestsDrawer extends StatelessWidget {
                           },
                         ),
                 ),
+                if (footer case final footer?) ...[
+                  const Divider(height: 1),
+                  Padding(padding: const EdgeInsets.fromLTRB(16, 12, 16, 12), child: footer),
+                ],
               ],
             );
           },

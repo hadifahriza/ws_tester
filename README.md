@@ -26,12 +26,12 @@ lib/
     └── theme/
         ├── domain/           # AppThemeMode, ThemeRepository, Get/SaveThemeMode
         ├── data/             # shared_preferences data source + repository impl
-        └── presentation/     # ThemeController, ThemeModeButton (System / Light / Dark)
+        └── presentation/     # ThemeController, ThemeModeSelector (System / Light / Dark)
 ```
 
 ## Theme
 
-Use the icon in the app bar to pick System, Light or Dark. The choice is saved with
+Use the Theme switch at the bottom of the drawer to pick System, Light or Dark. The choice is saved with
 `shared_preferences` and restored on launch.
 
 ## Tests
@@ -44,9 +44,10 @@ flutter test
 
 Open the drawer (☰) to see saved requests; the open one is highlighted, with a green link
 icon while connected. Use the save icon to save (you'll be asked for a name the first time;
-later saves overwrite it), or the ⋮ menu for Save as / Rename / Duplicate / Delete. Each
-request in the drawer also has Rename, Duplicate and Delete. Tap the title to rename.
+later saves overwrite it). Each
+request in the drawer has Rename, Duplicate and Delete in its menu. Tap the title to rename.
 
 Requests (URL, params, headers, message draft and all settings) are stored on the device with
 `shared_preferences`, and the last open request is reopened on launch. Switching requests
-with unsaved changes asks before discarding them, and disconnects any open connection.
+with unsaved changes asks before discarding them, disconnects any open connection, and
+clears the message log.

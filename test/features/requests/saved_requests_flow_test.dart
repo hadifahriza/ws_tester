@@ -66,11 +66,25 @@ void main() {
     await t.testTextInput.receiveAction(TextInputAction.done);
     await t.pumpAndSettle();
 
-    // Switching loads the saved URL.
+    // Clear button empties the URL field.
+    await t.tap(find.byTooltip('Clear URL'));
+    await t.pump();
+    expect(_url(t), isEmpty);
+    expect(find.byTooltip('Clear URL'), findsNothing);
+
+    // Produce a log line, then check that switching clears it.
+    await t.tap(find.widgetWithText(FilledButton, 'Connect'));
+    await t.pumpAndSettle();
+    expect(find.text('Messages (1)'), findsOneWidget);
+
+    // Switching loads the saved URL (discarding the cleared URL) and clears messages.
     await _openDrawer(t);
     await t.tap(find.descendant(of: find.byType(Drawer), matching: find.text('Alpha')));
     await t.pumpAndSettle();
+    await t.tap(find.text('Discard'));
+    await t.pumpAndSettle();
     expect(_url(t), 'wss://alpha.example');
+    expect(find.text('Messages (0)'), findsOneWidget);
 
     // Unsaved edits prompt before switching; cancel keeps them.
     await t.enterText(_urlField(), 'wss://alpha-edited.example');

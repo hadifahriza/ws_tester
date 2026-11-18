@@ -16,7 +16,7 @@ void main() {
     expect(await repo.getThemeMode(), AppThemeMode.dark);
   });
 
-  testWidgets('switcher changes and persists theme mode', (tester) async {
+  testWidgets('drawer theme selector changes and persists theme mode', (tester) async {
     SharedPreferences.setMockInitialValues({'theme_mode': 'light'});
     final deps = await AppDependencies.init();
     await tester.pumpWidget(WsTesterApp(dependencies: deps));
@@ -24,13 +24,15 @@ void main() {
     MaterialApp app() => tester.widget(find.byType(MaterialApp));
     expect(app().themeMode, ThemeMode.light);
 
-    await tester.tap(find.byIcon(Icons.light_mode));
+    // Not in the app bar any more.
+    expect(find.descendant(of: find.byType(AppBar), matching: find.byIcon(Icons.light_mode)), findsNothing);
+
+    await tester.tap(find.byTooltip('Open navigation menu'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Dark'));
+    await tester.tap(find.descendant(of: find.byType(Drawer), matching: find.byIcon(Icons.dark_mode)));
     await tester.pumpAndSettle();
 
     expect(app().themeMode, ThemeMode.dark);
-    expect(find.byIcon(Icons.dark_mode), findsOneWidget);
     expect((await SharedPreferences.getInstance()).getString('theme_mode'), 'dark');
   });
 }

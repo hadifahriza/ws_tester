@@ -5,7 +5,7 @@ import '../../../requests/presentation/controllers/requests_controller.dart';
 import '../../../requests/presentation/widgets/request_dialogs.dart';
 import '../../../requests/presentation/widgets/requests_drawer.dart';
 import '../../../theme/presentation/controllers/theme_controller.dart';
-import '../../../theme/presentation/widgets/theme_mode_button.dart';
+import '../../../theme/presentation/widgets/theme_mode_selector.dart';
 import '../../domain/entities/connection_config.dart';
 import '../../domain/entities/connection_status.dart';
 import '../controllers/ws_tester_controller.dart';
@@ -15,8 +15,6 @@ import '../widgets/log_panel.dart';
 import '../widgets/message_tab.dart';
 import '../widgets/settings_tab.dart';
 import '../widgets/status_chip.dart';
-
-enum _MenuAction { saveAs, rename, duplicate, delete }
 
 class WsTesterPage extends StatefulWidget {
   const WsTesterPage({
@@ -97,20 +95,16 @@ class _WsTesterPageState extends State<WsTesterPage> {
   }
 
   Future<void> _save() async {
-    if (_requests.active == null) return _saveAs();
+    if (_requests.active == null) return _saveNew();
     final saved = await _requests.saveActive(_form.toConfig(), _form.message.text);
     if (!mounted || saved == null) return;
     setState(() => _baseline = _snapshot());
     _toast('Saved "${saved.name}"');
   }
 
-  Future<void> _saveAs() async {
-    final active = _requests.active;
-    final name = await showRequestNameDialog(
-      context,
-      title: active == null ? 'Save request' : 'Save as new request',
-      initialName: active == null ? _suggestedName() : '${active.name} (copy)',
-    );
+  /// Saves the unsaved request under a name the user picks.
+  Future<void> _saveNew() async {
+    final name = await showRequestNameDialog(context, title: 'Save request', initialName: _suggestedName());
     if (name == null || !mounted) return;
     final saved = await _requests.saveAs(name, _form.toConfig(), _form.message.text);
     if (!mounted) return;
@@ -175,6 +169,7 @@ class _WsTesterPageState extends State<WsTesterPage> {
     }
     if (_controller.status != ConnectionStatus.disconnected) await _controller.disconnect();
     if (!mounted) return;
+    _controller.clearLog();
     setState(() {
       if (request == null) {
         _form.reset();
@@ -194,20 +189,6 @@ class _WsTesterPageState extends State<WsTesterPage> {
         _duplicate(request);
       case RequestAction.delete:
         _delete(request);
-    }
-  }
-
-  void _onMenu(_MenuAction action) {
-    final active = _requests.active;
-    switch (action) {
-      case _MenuAction.saveAs:
-        _saveAs();
-      case _MenuAction.rename:
-        if (active != null) _rename(active);
-      case _MenuAction.duplicate:
-        if (active != null) _duplicate(active);
-      case _MenuAction.delete:
-        if (active != null) _delete(active);
     }
   }
 
@@ -236,13 +217,14 @@ class _WsTesterPageState extends State<WsTesterPage> {
                 _open(r);
               },
               onAction: _onRequestAction,
+              footer: ThemeModeSelector(controller: widget.themeController),
             ),
             appBar: AppBar(
               title: Tooltip(
                 message: active == null ? 'Save request' : 'Rename request',
                 child: InkWell(
                   borderRadius: BorderRadius.circular(4),
-                  onTap: active == null ? _saveAs : () => _rename(active),
+                  onTap: active == null ? _saveNew : () => _rename(active),
                   child: Text(
                     active?.name ?? 'Untitled request',
                     overflow: TextOverflow.ellipsis,
@@ -253,21 +235,6 @@ class _WsTesterPageState extends State<WsTesterPage> {
               actions: [
                 StatusChip(status: _controller.status),
                 IconButton(tooltip: 'Save', icon: const Icon(Icons.save_outlined), onPressed: _save),
-                PopupMenuButton<_MenuAction>(
-                  tooltip: 'More',
-                  onSelected: _onMenu,
-                  itemBuilder: (_) => [
-                    const PopupMenuItem(value: _MenuAction.saveAs, child: Text('Save as…')),
-                    PopupMenuItem(value: _MenuAction.rename, enabled: active != null, child: const Text('Rename…')),
-                    PopupMenuItem(
-                      value: _MenuAction.duplicate,
-                      enabled: active != null,
-                      child: const Text('Duplicate'),
-                    ),
-                    PopupMenuItem(value: _MenuAction.delete, enabled: active != null, child: const Text('Delete…')),
-                  ],
-                ),
-                ThemeModeButton(controller: widget.themeController),
                 const SizedBox(width: 4),
               ],
             ),
@@ -321,14 +288,27 @@ class _WsTesterPageState extends State<WsTesterPage> {
         const Chip(label: Text('URL')),
         const SizedBox(width: 8),
         Expanded(
-          child: TextField(
-            controller: _form.url,
-            enabled: _controller.status == ConnectionStatus.disconnected,
-            decoration: const InputDecoration(
-              hintText: 'Enter URL, e.g. wss://echo.websocket.org',
-              border: OutlineInputBorder(),
-              isDense: true,
-            ),
+          child: ValueListenableBuilder<TextEditingValue>(
+            valueListenable: _form.url,
+            builder: (context, value, _) {
+              final editable = _controller.status == ConnectionStatus.disconnected;
+              return TextField(
+                controller: _form.url,
+                enabled: editable,
+                decoration: InputDecoration(
+                  hintText: 'Enter URL, e.g. wss://echo.websocket.org',
+                  border: const OutlineInputBorder(),
+                  isDense: true,
+                  suffixIcon: editable && value.text.isNotEmpty
+                      ? IconButton(
+                          tooltip: 'Clear URL',
+                          icon: const Icon(Icons.clear, size: 18),
+                          onPressed: _form.url.clear,
+                        )
+                      : null,
+                ),
+              );
+            },
           ),
         ),
         const SizedBox(width: 8),
