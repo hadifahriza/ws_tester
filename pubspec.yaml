@@ -14,9 +14,27 @@ dependencies:
   web_socket_channel: ^3.0.3
 
 dev_dependencies:
+  flutter_launcher_icons: ^0.14.4
   flutter_lints: ^6.0.0
   flutter_test:
     sdk: flutter
 
 flutter:
   uses-material-design: true
+
+flutter_launcher_icons:
+  # Source artwork lives in assets/icon. Regenerate with: dart run flutter_launcher_icons
+  image_path: "assets/icon/ios-app-icon-1024.png"
+
+  # Android: adaptive icon (API 26+), themed icon (API 33+), legacy fallback from image_path
+  android: "ic_launcher"
+  min_sdk_android: 21
+  adaptive_icon_background: "assets/icon/android-adaptive-background-432.png"
+  adaptive_icon_foreground: "assets/icon/android-adaptive-foreground-432.png"
+  adaptive_icon_monochrome: "assets/icon/android-adaptive-monochrome-432.png"
+  # Shrinks foreground + monochrome layers so the arrows sit well inside the launcher mask
+  adaptive_icon_foreground_inset: 16
+
+  # iOS: App Store rejects icons with an alpha channel
+  ios: true
+  remove_alpha_ios: true
