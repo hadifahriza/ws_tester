@@ -1,0 +1,6 @@
+# Copy to android/key.properties (gitignored) and fill in. Never commit the real file or the keystore.
+storePassword=
+keyPassword=
+keyAlias=upload
+# Path relative to android/app, or absolute. Keep the keystore outside the repo and back it up.
+storeFile=C:/Users/<you>/keystores/ws_tester-upload.jks
